@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PrintingService - Print Order</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #receiptModal,
+      #receiptModal * {
+        visibility: visible;
+      }
+      #receiptModal {
+        position: fixed;
+        inset: 0;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <header class="bg-white border-b border-slate-200 no-print">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img
+          src="logo.jpg"
+          alt="Logo PrintingService"
+          class="w-9 h-9 object-contain rounded-lg"
+        >
+        <span class="font-bold text-lg text-slate-800">PrintingService</span>
+      </div>
+      <a
+        href="admin-login.html"
+        class="text-sm font-medium text-blue-600 hover:text-blue-700 transition"
+      >
+        Admin Login
+      </a>
+    </div>
+  </header>
+
+  <!-- Order Form -->
+  <main class="flex-1 px-4 py-8 no-print">
+    <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-8 border border-slate-200">
+      <h1 class="text-2xl font-bold text-slate-800">Print Order Form</h1>
+      <p class="text-sm text-slate-500 mt-1 mb-6">
+        Fill out the form below to see your estimated total and proceed to payment.
+      </p>
+
+      <form id="orderForm" class="space-y-5">
+        <!-- Name & Phone -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="customerName" class="block text-sm font-medium text-slate-700 mb-1">
+              Customer Name
+            </label>
+            <input
+              type="text"
+              id="customerName"
+              required
+              placeholder="Example: Ali Bin Abu"
+              class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+            >
+          </div>
+
+          <div>
+            <label for="phone" class="block text-sm font-medium text-slate-700 mb-1">
+              Phone Number
+            </label>
+            <input
+              type="tel"
+              id="phone"
+              required
+              placeholder="Example: 012-3456789"
+              class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+            >
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div>
+          <label for="customerEmail" class="block text-sm font-medium text-slate-700 mb-1">
+            Email (for Official Receipt)
+          </label>
+          <input
+            type="email"
+            id="customerEmail"
+            required
+            placeholder="Example: ali@email.com"
+            class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+          >
+        </div>
+
+        <!-- Paper Size & Colour Mode -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="paperSize" class="block text-sm font-medium text-slate-700 mb-1">
+              Paper Size
+            </label>
+            <input
+              type="text"
+              id="paperSize"
+              value="A4 (Standard)"
+              readonly
+              class="w-full px-4 py-2.5 border border-slate-200 bg-slate-50 text-slate-700 rounded-lg outline-none"
+            >
+          </div>
+
+          <div>
+            <label for="colorMode" class="block text-sm font-medium text-slate-700 mb-1">
+              Colour Mode
+            </label>
+            <select
+              id="colorMode"
+              class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+            >
+              <option value="bw">Black &amp; White (RM0.50)</option>
+              <option value="colour">Colour (RM1.00)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Delivery & Copies -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="delivery" class="block text-sm font-medium text-slate-700 mb-1">
+              Delivery
+            </label>
+            <select
+              id="delivery"
+              class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+            >
+              <option value="pickup">Pickup (RM0.00)</option>
+              <option value="cod">COD (RM1.00)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="copies" class="block text-sm font-medium text-slate-700 mb-1">
+              Copies
+            </label>
+            <input
+              type="number"
+              id="copies"
+              min="1"
+              value="1"
+              required
+              class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+            >
+          </div>
+        </div>
+
+        <!-- COD Address -->
+        <div id="codAddressBox" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4">
+          <label for="houseNumber" class="block text-sm font-medium text-amber-900 mb-1">
+            Delivery Address
+          </label>
+          <input
+            type="text"
+            id="houseNumber"
+            placeholder="Example: D1-60"
+            class="w-full px-4 py-2.5 border border-amber-300 bg-white rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"
+          >
+        </div>
+
+        <!-- Print 2 Side -->
+        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div>
+            <p class="text-sm font-semibold text-slate-800">Print 2 Side</p>
+            <p class="text-xs text-slate-500">Discount -RM0.10 (per page)</p>
+          </div>
+          <input
+            type="checkbox"
+            id="twoSide"
+            class="w-5 h-5 accent-blue-600 cursor-pointer"
+          >
+        </div>
+
+        <!-- Upload File -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="fileInput" class="block text-sm font-medium text-slate-700">
+              Upload File
+            </label>
+            <button
+              type="button"
+              id="clearFilesBtn"
+              class="text-xs text-red-600 hover:underline hidden cursor-pointer"
+            >
+              Clear All
+            </button>
+          </div>
+
+          <input
+            type="file"
+            id="fileInput"
+            multiple
+            class="block w-full text-sm text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-slate-300 rounded-lg p-2 cursor-pointer"
+          >
+
+          <div id="fileList" class="mt-3 space-y-1.5 text-xs text-slate-600"></div>
+
+          <div class="mt-3">
+            <label for="manualPages" class="block text-xs font-medium text-slate-600 mb-1">
+              Optional: Enter total pages manually (if uploading DOCX/PPTX/ZIP)
+            </label>
+            <input
+              type="number"
+              id="manualPages"
+              min="1"
+              placeholder="Example: 10"
+              class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+            >
+          </div>
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label for="notes" class="block text-sm font-medium text-slate-700 mb-1">
+            Note (Optional)
+          </label>
+          <textarea
+            id="notes"
+            rows="3"
+            placeholder="Any special instructions or requests..."
+            class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+          ></textarea>
+        </div>
+
+        <!-- Auto Estimate Summary -->
+        <div class="bg-slate-900 text-white rounded-xl p-5 space-y-2">
+          <div class="flex items-center justify-between text-sm text-slate-300">
+            <span>Total Pages (Auto / Manual)</span>
+            <span id="totalPagesText" class="font-semibold text-white">0 pages</span>
+          </div>
+          <div class="flex items-center justify-between text-sm text-slate-300">
+            <span>Rate / Page (after Copies &amp; 2 Side)</span>
+            <span id="rateText" class="font-semibold text-white">RM0.50</span>
+          </div>
+          <div class="flex items-center justify-between text-sm text-slate-300">
+            <span>Delivery</span>
+            <span id="deliveryFeeText" class="font-semibold text-white">RM0.00</span>
+          </div>
+          <div class="border-t border-slate-700 pt-3 flex items-center justify-between">
+            <span class="font-bold text-base">Estimated Total</span>
+            <span id="estimatedTotalText" class="text-2xl font-bold text-emerald-400">RM0.00</span>
+          </div>
+        </div>
+
+        <p id="statusMsg" class="text-sm hidden"></p>
+
+        <button
+          type="submit"
+          id="submitBtn"
+          class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-3 rounded-lg shadow transition cursor-pointer"
+        >
+          Submit &amp; Proceed to Payment
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Payment Modal -->
+  <div id="paymentModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold text-slate-800">Complete Payment</h2>
+        <button id="closeModalBtn" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer">
+          &times;
+        </button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5 text-sm">
+        <div class="flex justify-between">
+          <span class="text-slate-500">Order ID</span>
+          <span id="modalOrderId" class="font-mono font-semibold text-slate-800">-</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Merchant</span>
+          <span class="font-semibold text-slate-800">PrintingService</span>
+        </div>
+        <div class="flex justify-between items-center pt-1 border-t border-slate-200">
+          <span class="text-slate-600 font-medium">Fixed Amount to Pay</span>
+          <span id="modalAmount" class="font-bold text-emerald-600 text-lg">RM0.00</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center text-center space-y-2.5">
+        <img
+          id="qrImage"
+          src="qr-duitnow.jpg"
+          alt="DuitNow QR Code"
+          class="w-48 h-48 object-contain border border-slate-200 rounded-xl p-2 bg-white"
+        >
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <a
+            id="downloadQrBtn"
+            href="qr-duitnow.jpg"
+            download="PrintingService-DuitNow-QR.jpg"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-900 text-white transition"
+          >
+            Save QR to Gallery
+          </a>
+          <button
+            type="button"
+            id="shareQrBtn"
+            class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+          >
+            Share QR
+          </button>
+        </div>
+        <p class="text-xs text-slate-500">
+          Scan QR DuitNow above or save it to your gallery, then scan inside your banking/e-wallet app for the <strong>exact amount</strong>. Put Order ID in the transfer remark if possible.
+        </p>
+      </div>
+
+      <div class="space-y-1.5 text-left">
+        <label for="paymentProofInput" class="block text-xs font-semibold text-slate-700">
+          Upload Payment Proof (Screenshot / PDF)
+        </label>
+        <input
+          type="file"
+          id="paymentProofInput"
+          accept="image/*,application/pdf"
+          required
+          class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 border border-slate-300 rounded-lg p-1.5 cursor-pointer"
+        >
+        <p class="text-[11px] text-slate-500">
+          Printing starts after verification. Official receipt will be emailed once approved.
+        </p>
+      </div>
+
+      <p id="paymentStatusMsg" class="text-sm hidden"></p>
+
+      <button
+        type="button"
+        id="confirmPaidBtn"
+        class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold py-2.5 rounded-lg transition cursor-pointer"
+      >
+        Submit Payment Proof
+      </button>
+    </div>
+  </div>
+
+  <!-- Receipt / Confirmation Modal -->
+  <div id="receiptModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl p-6 border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between border-b border-slate-200 pb-4">
+        <div class="flex items-center gap-3">
+          <img src="logo.jpg" alt="PrintingService" class="w-10 h-10 object-contain rounded-lg">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">PROVISIONAL RECEIPT</h2>
+            <p class="text-xs text-slate-500">PrintingService — Official receipt will be emailed after verification</p>
+          </div>
+        </div>
+        <button id="closeReceiptBtn" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer no-print">
+          &times;
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+        <div>
+          <span class="text-slate-500 block">Receipt / Order ID</span>
+          <span id="rcptOrderId" class="font-mono font-semibold text-slate-800">-</span>
+        </div>
+        <div class="text-right">
+          <span class="text-slate-500 block">Date &amp; Time</span>
+          <span id="rcptDate" class="font-medium text-slate-800">-</span>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Customer</span>
+          <span id="rcptCustomer" class="font-medium text-slate-800">-</span>
+        </div>
+        <div class="text-right">
+          <span class="text-slate-500 block">Phone</span>
+          <span id="rcptPhone" class="font-medium text-slate-800">-</span>
+        </div>
+        <div class="col-span-2 pt-1 border-t border-slate-200 flex justify-between gap-2">
+          <span class="text-slate-500">Receipt Email</span>
+          <span id="rcptEmail" class="font-medium text-slate-800 truncate">-</span>
+        </div>
+        <div class="col-span-2 pt-1 border-t border-slate-200 flex justify-between gap-2">
+          <span class="text-slate-500">Payment Proof</span>
+          <span id="rcptProof" class="font-medium text-slate-800 truncate">-</span>
+        </div>
+      </div>
+
+      <div class="space-y-1.5 text-xs">
+        <p class="font-semibold text-slate-700">Order Details</p>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Service</span>
+          <span id="rcptService" class="font-medium text-slate-800">-</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Delivery</span>
+          <span id="rcptDelivery" class="font-medium text-slate-800">-</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Total Pages</span>
+          <span id="rcptPages" class="font-medium text-slate-800">-</span>
+        </div>
+        <div id="rcptFiles" class="pt-2 border-t border-slate-100 space-y-1 text-slate-600"></div>
+      </div>
+
+      <div class="bg-slate-900 text-white rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-300">Status</p>
+          <p id="rcptStatus" class="text-xs font-semibold text-amber-300">Pending Verification</p>
+        </div>
+        <div class="text-right">
+          <p class="text-xs text-slate-300">Estimated Total</p>
+          <p id="rcptTotal" class="text-xl font-bold text-emerald-400">RM0.00</p>
+        </div>
+      </div>
+
+      <div class="flex gap-3 no-print">
+        <button
+          type="button"
+          id="printReceiptBtn"
+          class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer"
+        >
+          Print / Save PDF
+        </button>
+        <button
+          type="button"
+          id="doneReceiptBtn"
+          class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer"
+        >
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { collection, addDoc, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { db } from "./js/firebase-config.js";
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    const orderForm = document.getElementById("orderForm");
+    const deliverySelect = document.getElementById("delivery");
+    const codAddressBox = document.getElementById("codAddressBox");
+    const houseNumberInput = document.getElementById("houseNumber");
+    const colorModeSelect = document.getElementById("colorMode");
+    const twoSideCheckbox = document.getElementById("twoSide");
+    const copiesInput = document.getElementById("copies");
+    const manualPagesInput = document.getElementById("manualPages");
+    const fileInput = document.getElementById("fileInput");
+    const clearFilesBtn = document.getElementById("clearFilesBtn");
+    const fileListEl = document.getElementById("fileList");
+    const statusMsg = document.getElementById("statusMsg");
+    const submitBtn = document.getElementById("submitBtn");
+
+    const paymentModal = document.getElementById("paymentModal");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const modalOrderId = document.getElementById("modalOrderId");
+    const modalAmount = document.getElementById("modalAmount");
+    const qrImage = document.getElementById("qrImage");
+    const downloadQrBtn = document.getElementById("downloadQrBtn");
+    const shareQrBtn = document.getElementById("shareQrBtn");
+    const paymentProofInput = document.getElementById("paymentProofInput");
+    const confirmPaidBtn = document.getElementById("confirmPaidBtn");
+    const paymentStatusMsg = document.getElementById("paymentStatusMsg");
+
+    const receiptModal = document.getElementById("receiptModal");
+    const closeReceiptBtn = document.getElementById("closeReceiptBtn");
+    const printReceiptBtn = document.getElementById("printReceiptBtn");
+    const doneReceiptBtn = document.getElementById("doneReceiptBtn");
+
+    let uploadedFilesMeta = [];
+    let currentOrderData = null;
+
+    async function getQrBlob() {
+      const res = await fetch(qrImage.src);
+      return await res.blob();
+    }
+
+    downloadQrBtn.addEventListener("click", async (e) => {
+      try {
+        const blob = await getQrBlob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "PrintingService-DuitNow-QR.jpg";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        e.preventDefault();
+      } catch {
+        // Fallback ke atribut download asal
+      }
+    });
+
+    if (navigator.canShare && navigator.share) {
+      shareQrBtn.classList.remove("hidden");
+      shareQrBtn.addEventListener("click", async () => {
+        try {
+          const blob = await getQrBlob();
+          const file = new File([blob], "PrintingService-DuitNow-QR.jpg", {
+            type: blob.type || "image/jpeg"
+          });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: "PrintingService DuitNow QR",
+              files: [file]
+            });
+          }
+        } catch {
+          // Pengguna batal share
+        }
+      });
+    }
+
+    async function countPdfPages(file) {
+      try {
+        const buffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+        return pdf.numPages || 1;
+      } catch {
+        return 1;
+      }
+    }
+
+    function calculateEstimate() {
+      const autoPages = uploadedFilesMeta.reduce((sum, f) => sum + f.pages, 0);
+      const manualPages = Number(manualPagesInput.value);
+      const basePages = manualPages > 0 ? manualPages : autoPages;
+
+      const copies = Math.max(1, Number(copiesInput.value) || 1);
+      const totalPages = basePages * copies;
+
+      const basePrice = colorModeSelect.value === "colour" ? 1.0 : 0.5;
+      const discount = twoSideCheckbox.checked ? 0.1 : 0;
+      const unitPrice = Math.max(0.05, basePrice - discount);
+
+      const deliveryFee = deliverySelect.value === "cod" ? 1.0 : 0.0;
+      const estimatedTotal = totalPages * unitPrice + deliveryFee;
+
+      document.getElementById("totalPagesText").textContent = `${totalPages} pages`;
+      document.getElementById("rateText").textContent = `RM${unitPrice.toFixed(2)}`;
+      document.getElementById("deliveryFeeText").textContent = `RM${deliveryFee.toFixed(2)}`;
+      document.getElementById("estimatedTotalText").textContent = `RM${estimatedTotal.toFixed(2)}`;
+
+      return { basePages, autoPages, copies, totalPages, unitPrice, deliveryFee, estimatedTotal };
+    }
+
+    function renderFileList() {
+      if (uploadedFilesMeta.length === 0) {
+        fileListEl.innerHTML = "";
+        clearFilesBtn.classList.add("hidden");
+        return;
+      }
+
+      clearFilesBtn.classList.remove("hidden");
+      fileListEl.innerHTML = uploadedFilesMeta
+        .map((f, idx) => `
+          <div class="flex items-center justify-between bg-slate-50 px-3 py-1.5 rounded border border-slate-200 gap-2">
+            <span class="truncate">${idx + 1}. ${f.name}</span>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="font-medium text-slate-700">${f.pages} pages (${f.sizeKB} KB)</span>
+              <button
+                type="button"
+                data-remove-idx="${idx}"
+                class="text-red-600 hover:text-red-700 font-semibold cursor-pointer"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        `)
+        .join("");
+
+      fileListEl.querySelectorAll("[data-remove-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-remove-idx"));
+          uploadedFilesMeta.splice(idx, 1);
+          renderFileList();
+          calculateEstimate();
+        });
+      });
+    }
+
+    function toggleCodBox() {
+      const isCod = deliverySelect.value === "cod";
+      codAddressBox.classList.toggle("hidden", !isCod);
+      houseNumberInput.required = isCod;
+      if (!isCod) houseNumberInput.value = "";
+      calculateEstimate();
+    }
+
+    fileInput.addEventListener("change", async () => {
+      const files = Array.from(fileInput.files || []);
+      if (files.length === 0) return;
+
+      for (const file of files) {
+        const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+        const pages = isPdf ? await countPdfPages(file) : 1;
+        uploadedFilesMeta.push({
+          name: file.name,
+          type: file.type || "unknown",
+          sizeKB: Math.max(1, Math.round(file.size / 1024)),
+          pages
+        });
+      }
+
+      fileInput.value = "";
+      renderFileList();
+      calculateEstimate();
+    });
+
+    clearFilesBtn.addEventListener("click", () => {
+      uploadedFilesMeta = [];
+      fileInput.value = "";
+      renderFileList();
+      calculateEstimate();
+    });
+
+    deliverySelect.addEventListener("change", toggleCodBox);
+    colorModeSelect.addEventListener("change", calculateEstimate);
+    twoSideCheckbox.addEventListener("change", calculateEstimate);
+    copiesInput.addEventListener("input", calculateEstimate);
+    manualPagesInput.addEventListener("input", calculateEstimate);
+
+    orderForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statusMsg.classList.add("hidden");
+
+      const est = calculateEstimate();
+      if (est.basePages <= 0) {
+        statusMsg.textContent = "Sila muat naik sekurang-kurangnya 1 fail atau isi jumlah helaian.";
+        statusMsg.className = "text-sm text-red-600 font-medium";
+        return;
+      }
+
+      const name = document.getElementById("customerName").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const email = document.getElementById("customerEmail").value.trim();
+      const paperSize = document.getElementById("paperSize").value;
+      const colorLabel = colorModeSelect.value === "colour" ? "Colour" : "Black & White";
+      const deliveryLabel = deliverySelect.value === "cod" ? "COD" : "Pickup";
+      const houseNumber = houseNumberInput.value.trim();
+      const twoSide = twoSideCheckbox.checked;
+      const notes = document.getElementById("notes").value.trim();
+
+      const serviceSummary = `A4 ${colorLabel}${twoSide ? " (2 Side)" : ""} x${est.copies}`;
+      const fixedAmount = Number(est.estimatedTotal.toFixed(2));
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Creating Order...";
+
+      try {
+        const payload = {
+          name,
+          phone,
+          email,
+          service: serviceSummary,
+          quantity: est.copies,
+          paperSize,
+          colorMode: colorLabel,
+          twoSide,
+          delivery: deliveryLabel,
+          houseNumber: deliveryLabel === "COD" ? houseNumber : "",
+          autoPages: est.autoPages,
+          basePages: est.basePages,
+          totalPages: est.totalPages,
+          estimatedTotal: fixedAmount,
+          files: [...uploadedFilesMeta],
+          notes,
+          paymentMethod: "DuitNow QR",
+          paymentStatus: "Pending Verification",
+          status: "Menunggu Pengesahan",
+          createdAt: serverTimestamp()
+        };
+
+        const orderRef = await addDoc(collection(db, "orders"), payload);
+
+        currentOrderData = {
+          id: orderRef.id,
+          ...payload
+        };
+
+        modalOrderId.textContent = orderRef.id.slice(0, 8).toUpperCase();
+        modalAmount.textContent = `RM${fixedAmount.toFixed(2)}`;
+        paymentProofInput.value = "";
+        paymentStatusMsg.classList.add("hidden");
+        confirmPaidBtn.disabled = false;
+        confirmPaidBtn.textContent = "Submit Payment Proof";
+
+        paymentModal.classList.remove("hidden");
+        paymentModal.classList.add("flex");
+      } catch (err) {
+        console.error(err);
+        statusMsg.textContent = "Failed to create order. Check Firestore Rules.";
+        statusMsg.className = "text-sm text-red-600 font-medium";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit & Proceed to Payment";
+      }
+    });
+
+    confirmPaidBtn.addEventListener("click", async () => {
+      if (!currentOrderData) return;
+
+      const proofFile = paymentProofInput.files?.[0];
+      if (!proofFile) {
+        paymentStatusMsg.textContent = "Please upload your payment screenshot or PDF proof.";
+        paymentStatusMsg.className = "text-sm text-red-600 font-medium";
+        return;
+      }
+
+      const proofSizeKB = Math.max(1, Math.round(proofFile.size / 1024));
+      confirmPaidBtn.disabled = true;
+      confirmPaidBtn.textContent = "Saving Proof...";
+
+      try {
+        await updateDoc(doc(db, "orders", currentOrderData.id), {
+          paymentRef: "DuitNow QR",
+          paymentProofName: proofFile.name,
+          paymentProofType: proofFile.type || "unknown",
+          paymentProofSizeKB: proofSizeKB,
+          paymentStatus: "Pending Verification",
+          status: "Menunggu Pengesahan",
+          proofUploadedAt: serverTimestamp()
+        });
+
+        const shortId = currentOrderData.id.slice(0, 8).toUpperCase();
+        const nowStr = new Date().toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short" });
+
+        document.getElementById("rcptOrderId").textContent = shortId;
+        document.getElementById("rcptDate").textContent = nowStr;
+        document.getElementById("rcptCustomer").textContent = currentOrderData.name;
+        document.getElementById("rcptPhone").textContent = currentOrderData.phone;
+        document.getElementById("rcptEmail").textContent = currentOrderData.email;
+        document.getElementById("rcptProof").textContent = `${proofFile.name} (${proofSizeKB} KB)`;
+        document.getElementById("rcptService").textContent = currentOrderData.service;
+        document.getElementById("rcptDelivery").textContent =
+          currentOrderData.delivery === "COD"
+            ? `COD (${currentOrderData.houseNumber})`
+            : "Pickup";
+        document.getElementById("rcptPages").textContent = `${currentOrderData.totalPages} pages`;
+        document.getElementById("rcptTotal").textContent = `RM${currentOrderData.estimatedTotal.toFixed(2)}`;
+        document.getElementById("rcptFiles").innerHTML = currentOrderData.files
+          .map((f) => `<div class="flex justify-between"><span class="truncate pr-2">${f.name}</span><span>${f.pages}p</span></div>`)
+          .join("");
+
+        orderForm.reset();
+        manualPagesInput.value = "";
+        uploadedFilesMeta = [];
+        renderFileList();
+        toggleCodBox();
+        calculateEstimate();
+
+        statusMsg.textContent = `Order ${shortId} proof submitted. Receipt will be emailed after admin verification.`;
+        statusMsg.className = "text-sm text-emerald-600 font-medium";
+
+        paymentModal.classList.add("hidden");
+        paymentModal.classList.remove("flex");
+        receiptModal.classList.remove("hidden");
+        receiptModal.classList.add("flex");
+      } catch (err) {
+        console.error(err);
+        paymentStatusMsg.textContent = "Failed to save payment proof. Check Firestore Rules.";
+        paymentStatusMsg.className = "text-sm text-red-600 font-medium";
+        confirmPaidBtn.disabled = false;
+        confirmPaidBtn.textContent = "Submit Payment Proof";
+      }
+    });
+
+    printReceiptBtn.addEventListener("click", () => {
+      window.print();
+    });
+
+    function closeReceipt() {
+      receiptModal.classList.add("hidden");
+      receiptModal.classList.remove("flex");
+      currentOrderData = null;
+    }
+
+    closeReceiptBtn.addEventListener("click", closeReceipt);
+    doneReceiptBtn.addEventListener("click", closeReceipt);
+
+    closeModalBtn.addEventListener("click", () => {
+      paymentModal.classList.add("hidden");
+      paymentModal.classList.remove("flex");
+    });
+
+    toggleCodBox();
+  </script>
+</body>
+</html>

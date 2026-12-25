@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login Admin - PrintingService</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+
+  <div class="bg-white w-full max-w-md rounded-2xl shadow-lg p-8">
+    <!-- Logo & Tajuk -->
+    <div class="text-center mb-8">
+      <img
+        src="logo.jpg"
+        alt="Logo PrintingService"
+        class="w-16 h-16 mx-auto mb-3 object-contain rounded-xl"
+      >
+      <h1 class="text-2xl font-bold text-slate-800">PrintingService</h1>
+      <p class="text-sm text-slate-500 mt-1">Admin Management</p>
+    </div>
+
+    <!-- Borang Log Masuk -->
+    <form id="loginForm" class="space-y-5">
+      <div>
+        <label for="email" class="block text-sm font-medium text-slate-700 mb-1">Admin Email</label>
+        <input
+          type="email"
+          id="email"
+          required
+          placeholder="admin@email.com"
+          class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+        >
+      </div>
+
+      <div>
+        <label for="password" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+        <input
+          type="password"
+          id="password"
+          required
+          placeholder="Enter your password"
+          class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+        >
+      </div>
+
+      <p id="errorMsg" class="text-sm text-red-600 hidden"></p>
+
+      <button
+        type="submit"
+        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg shadow transition cursor-pointer"
+      >
+        Login
+      </button>
+    </form>
+
+    <div class="mt-6 text-center">
+      <a href="index.html" class="text-sm text-slate-500 hover:text-blue-600 transition">
+        &larr; Return To The Customer Page
+      </a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { auth } from "./js/firebase-config.js";
+
+    const loginForm = document.getElementById('loginForm');
+    const errorMsg = document.getElementById('errorMsg');
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      errorMsg.classList.add('hidden');
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        window.location.href = 'admin-dashboard.html';
+      } catch (err) {
+        console.error(err);
+        errorMsg.textContent = 'Invalid email or password.';
+        errorMsg.classList.remove('hidden');
+      }
+    });
+  </script>
+
+</body>
+</html>
