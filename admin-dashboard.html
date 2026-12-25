@@ -49,6 +49,14 @@
       </div>
     </div>
 
+    <!-- Banner Notifikasi Tempahan Baru -->
+    <div id="newOrderBanner" class="hidden mb-5 bg-blue-600 text-white px-4 py-3 rounded-xl shadow-sm flex items-center justify-between gap-4">
+      <span id="newOrderBannerText" class="text-sm font-semibold">Ada tempahan baru masuk!</span>
+      <button id="dismissBannerBtn" type="button" class="text-xs bg-white/20 hover:bg-white/30 px-3 py-1 rounded-lg font-medium cursor-pointer">
+        Tutup
+      </button>
+    </div>
+
     <!-- Kad Statistik -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
       <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200">
@@ -166,7 +174,7 @@
 
       const filesHtml = Array.isArray(order.files) && order.files.length
         ? `<ul class="list-disc pl-5 space-y-1 text-xs">${order.files.map((f) =>
-            `<li><span class="font-medium">${escapeHtml(f.name)}</span> — ${escapeHtml(f.pages || 1)}p (${escapeHtml(f.sizeKB || 0)} KB)</li>`
+            `<li><span class="font-medium">${escapeHtml(f.name)}</span> — ${escapeHtml(f.pages \vert{}\vert{} 1)}p (${escapeHtml(f.sizeKB || 0)} KB)</li>`
           ).join("")}</ul>`
         : `<p class="text-xs text-slate-400">No files listed.</p>`;
 
@@ -249,210 +257,3 @@
 
       try {
         if (order.paymentStatus !== "Verified / Paid") {
-          await updateDoc(doc(db, "orders", order.id), {
-            paymentStatus: "Verified / Paid",
-            status: "Sedang Dicetak",
-            verifiedAt: serverTimestamp()
-          });
-        }
-
-        btnEl.textContent = "Sending...";
-        await sendOfficialReceipt(order);
-
-        await updateDoc(doc(db, "orders", order.id), {
-          receiptSent: true,
-          receiptSentAt: serverTimestamp()
-        });
-
-        alert(`Bayaran disahkan & resit rasmi dihantar ke ${order.email}.`);
-      } catch (err) {
-        console.error(err);
-        alert("Status bayaran mungkin sudah dikemas kini, tetapi e-mel gagal dihantar. Semak EmailJS ID/Template dan cuba lagi.");
-        btnEl.disabled = false;
-        btnEl.textContent = originalText;
-      }
-    }
-
-    async function handleMarkDone(orderId, btnEl) {
-      const originalText = btnEl.textContent;
-      btnEl.disabled = true;
-      btnEl.textContent = "Saving...";
-      try {
-        await updateDoc(doc(db, "orders", orderId), {
-          status: "Done",
-          completedAt: serverTimestamp()
-        });
-      } catch (err) {
-        console.error(err);
-        alert("Gagal kemas kini status Done.");
-        btnEl.disabled = false;
-        btnEl.textContent = originalText;
-      }
-    }
-
-    async function handleDeleteOrder(orderId, shortId, btnEl) {
-      const ok = confirm(`Padam pesanan #${shortId}? Tindakan ini tak boleh diundur.`);
-      if (!ok) return;
-
-      const originalText = btnEl.textContent;
-      btnEl.disabled = true;
-      btnEl.textContent = "Deleting...";
-      try {
-        await deleteDoc(doc(db, "orders", orderId));
-      } catch (err) {
-        console.error(err);
-        alert("Gagal padam pesanan. Semak Firestore Rules.");
-        btnEl.disabled = false;
-        btnEl.textContent = originalText;
-      }
-    }
-
-    // Baca data tempahan dari Firestore secara masa nyata
-    const tbody = document.getElementById("ordersTableBody");
-    const ordersMap = new Map();
-
-    onSnapshot(collection(db, "orders"), (snapshot) => {
-      let total = 0;
-      let pending = 0;
-      let done = 0;
-      ordersMap.clear();
-
-      if (snapshot.empty) {
-        tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">No orders found.</td></tr>';
-      } else {
-        const ordersList = [];
-        snapshot.forEach((docSnap) => {
-          const order = { id: docSnap.id, ...docSnap.data() };
-          ordersMap.set(order.id, order);
-          ordersList.push(order);
-        });
-
-        ordersList.sort((a, b) => {
-          const tA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-          const tB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-          return tB - tA;
-        });
-
-        tbody.innerHTML = "";
-        ordersList.forEach((order) => {
-          total++;
-          if (order.status === "Done") done++;
-          else pending++;
-
-          const shortId = order.id.slice(0, 8).toUpperCase();
-          const amountText = `RM${Number(order.estimatedTotal || 0).toFixed(2)}`;
-          const proofText = order.paymentProofName
-            ? `${order.paymentProofName} (${order.paymentProofSizeKB || 0} KB)`
-            : "No proof record";
-          const isVerified = order.paymentStatus === "Verified / Paid";
-          const isDone = order.status === "Done";
-          const proofUpdated = Boolean(order.proofUploadedAt) && !isVerified;
-
-          const verifyLabel = order.receiptSent
-            ? "Resend Receipt"
-            : isVerified
-              ? "Send Receipt"
-              : "Verify & Send Receipt";
-
-          const tr = document.createElement("tr");
-          tr.innerHTML = `
-            <td class="p-4 font-mono text-xs font-semibold text-slate-800">${escapeHtml(shortId)}</td>
-            <td class="p-4">
-              <div class="font-medium text-slate-800">${escapeHtml(order.name || "-")}</div>
-              <div class="text-xs text-slate-500">${escapeHtml(order.email || "-")}</div>
-            </td>
-            <td class="p-4">
-              <div>${escapeHtml(order.service || "-")}</div>
-              <div class="text-xs text-slate-500">Qty: ${escapeHtml(order.quantity || 1)} · ${escapeHtml(order.totalPages || 0)}p · ${escapeHtml(order.delivery || "Pickup")}</div>
-            </td>
-            <td class="p-4">
-              <div class="font-semibold text-emerald-700">${escapeHtml(amountText)}</div>
-              <div class="text-xs text-slate-500 max-w-[200px] truncate" title="${escapeHtml(proofText)}">${escapeHtml(proofText)}</div>
-            </td>
-            <td class="p-4 space-y-1">
-              <span class="inline-block px-2.5 py-1 rounded-full text-xs font-medium ${isDone ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}">
-                ${escapeHtml(order.status || "Pending")}
-              </span>
-              <div class="text-[11px] ${isVerified ? "text-emerald-700 font-medium" : "text-slate-500"}">
-                ${escapeHtml(order.paymentStatus || "Pending")}
-              </div>
-              ${proofUpdated ? '<div class="text-[11px] text-amber-700 font-semibold">Proof updated</div>' : ""}
-              ${order.receiptSent ? '<div class="text-[11px] text-blue-600 font-medium">Receipt emailed</div>' : ""}
-            </td>
-            <td class="p-4 space-y-1.5 whitespace-nowrap">
-              <button
-                type="button"
-                data-detail-id="${escapeHtml(order.id)}"
-                class="block w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition cursor-pointer"
-              >
-                Details
-              </button>
-              <button
-                type="button"
-                data-verify-id="${escapeHtml(order.id)}"
-                class="block w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer"
-              >
-                ${verifyLabel}
-              </button>
-              ${!isDone ? `
-                <button
-                  type="button"
-                  data-done-id="${escapeHtml(order.id)}"
-                  class="block w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
-                >
-                  Mark Done
-                </button>
-              ` : ""}
-              <button
-                type="button"
-                data-delete-id="${escapeHtml(order.id)}"
-                data-short-id="${escapeHtml(shortId)}"
-                class="block w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition cursor-pointer"
-              >
-                Delete
-              </button>
-            </td>
-          `;
-          tbody.appendChild(tr);
-        });
-
-        tbody.querySelectorAll("[data-detail-id]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const id = btn.getAttribute("data-detail-id");
-            const order = ordersMap.get(id);
-            if (order) openOrderDetails(order);
-          });
-        });
-
-        tbody.querySelectorAll("[data-verify-id]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const id = btn.getAttribute("data-verify-id");
-            const order = ordersMap.get(id);
-            if (order) handleVerifyAndSend(order, btn);
-          });
-        });
-
-        tbody.querySelectorAll("[data-done-id]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const id = btn.getAttribute("data-done-id");
-            handleMarkDone(id, btn);
-          });
-        });
-
-        tbody.querySelectorAll("[data-delete-id]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const id = btn.getAttribute("data-delete-id");
-            const shortId = btn.getAttribute("data-short-id") || id.slice(0, 8).toUpperCase();
-            handleDeleteOrder(id, shortId, btn);
-          });
-        });
-      }
-
-      document.getElementById("totalOrders").textContent = total;
-      document.getElementById("pendingOrders").textContent = pending;
-      document.getElementById("doneOrders").textContent = done;
-    });
-  </script>
-
-</body>
-</html>
