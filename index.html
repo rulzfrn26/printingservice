@@ -444,7 +444,13 @@
 
   <script type="module">
     import { collection, addDoc, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     import { db } from "./js/firebase-config.js";
+
+    const SUPABASE_URL = "https://jcxrbalmgrlsibaplpcg.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_7Yz9rRAVJqOsYCpk35WRqQ_o4HklICO";
+    const SUPABASE_BUCKET = "printing-orders";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -483,6 +489,27 @@
 
     let uploadedFilesMeta = [];
     let currentOrderData = null;
+
+    async function uploadToSupabase(file, folder = "work-files") {
+      if (!file) return "";
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const filePath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
+
+      const { error } = await supabase.storage
+        .from(SUPABASE_BUCKET)
+        .upload(filePath, file, {
+          contentType: file.type || "application/octet-stream",
+          upsert: false
+        });
+
+      if (error) throw error;
+
+      const { data } = supabase.storage
+        .from(SUPABASE_BUCKET)
+        .getPublicUrl(filePath);
+
+      return data.publicUrl || "";
+    }
 
     async function getQrBlob() {
       const res = await fetch(qrImage.src);
@@ -611,10 +638,12 @@
         const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
         const pages = isPdf ? await countPdfPages(file) : 1;
         uploadedFilesMeta.push({
+          file,
           name: file.name,
           type: file.type || "unknown",
           sizeKB: Math.max(1, Math.round(file.size / 1024)),
-          pages
+          pages,
+          url: ""
         });
       }
 
@@ -661,9 +690,23 @@
       const fixedAmount = Number(est.estimatedTotal.toFixed(2));
 
       submitBtn.disabled = true;
-      submitBtn.textContent = "Creating Order...";
+      submitBtn.textContent = "Uploading Files & Creating Order...";
 
       try {
+        const uploadedFiles = [];
+        for (const item of uploadedFilesMeta) {
+          const url = item.file ? await uploadToSupabase(item.file, "work-files") : (item.url || "");
+          uploadedFiles.push({
+            name: item.name,
+            type: item.type || "unknown",
+            sizeKB: item.sizeKB || 1,
+            pages: item.pages || 1,
+            url
+          });
+        }
+
+        const primaryFileUrl = uploadedFiles.find((f) => f.url)?.url || "";
+
         const payload = {
           name,
           phone,
@@ -679,7 +722,8 @@
           basePages: est.basePages,
           totalPages: est.totalPages,
           estimatedTotal: fixedAmount,
-          files: [...uploadedFilesMeta],
+          files: uploadedFiles,
+          fileUrl: primaryFileUrl,
           notes,
           paymentMethod: "DuitNow QR",
           paymentStatus: "Pending Verification",
@@ -705,7 +749,7 @@
         paymentModal.classList.add("flex");
       } catch (err) {
         console.error(err);
-        statusMsg.textContent = "Failed to create order. Check Firestore Rules.";
+        statusMsg.textContent = "Gagal muat naik fail / cipta pesanan. Semak Supabase Storage policy & Firestore Rules.";
         statusMsg.className = "text-sm text-red-600 font-medium";
       } finally {
         submitBtn.disabled = false;
@@ -725,14 +769,17 @@
 
       const proofSizeKB = Math.max(1, Math.round(proofFile.size / 1024));
       confirmPaidBtn.disabled = true;
-      confirmPaidBtn.textContent = "Saving Proof...";
+      confirmPaidBtn.textContent = "Uploading Proof...";
 
       try {
+        const paymentProofUrl = await uploadToSupabase(proofFile, "proofs");
+
         await updateDoc(doc(db, "orders", currentOrderData.id), {
           paymentRef: "DuitNow QR",
           paymentProofName: proofFile.name,
           paymentProofType: proofFile.type || "unknown",
           paymentProofSizeKB: proofSizeKB,
+          paymentProofUrl,
           paymentStatus: "Pending Verification",
           status: "Menunggu Pengesahan",
           proofUploadedAt: serverTimestamp()
@@ -774,7 +821,7 @@
         receiptModal.classList.add("flex");
       } catch (err) {
         console.error(err);
-        paymentStatusMsg.textContent = "Failed to save payment proof. Check Firestore Rules.";
+        paymentStatusMsg.textContent = "Gagal muat naik resit. Semak Supabase Storage policy & Firestore Rules.";
         paymentStatusMsg.className = "text-sm text-red-600 font-medium";
         confirmPaidBtn.disabled = false;
         confirmPaidBtn.textContent = "Submit Payment Proof";
