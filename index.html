@@ -748,13 +748,11 @@
         paymentModal.classList.remove("hidden");
         paymentModal.classList.add("flex");
       } catch (err) {
-        console.error(err);
-        statusMsg.textContent = "Gagal muat naik fail / cipta pesanan. Semak Supabase Storage policy & Firestore Rules.";
-        statusMsg.className = "text-sm text-red-600 font-medium";
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Submit & Proceed to Payment";
-      }
+  console.error("ORDER ERROR:", err);
+  const detail = err?.message || err?.error_description || String(err);
+  statusMsg.textContent = `Gagal: ${detail}`;
+  statusMsg.className = "text-sm text-red-600 font-medium";
+}
     });
 
     confirmPaidBtn.addEventListener("click", async () => {
@@ -820,8 +818,9 @@
         receiptModal.classList.remove("hidden");
         receiptModal.classList.add("flex");
       } catch (err) {
-        console.error(err);
-        paymentStatusMsg.textContent = "Gagal muat naik resit. Semak Supabase Storage policy & Firestore Rules.";
+        console.error("PAYMENT ERROR:", err);
+        const detail = err?.message || err?.error_description || String(err);
+        paymentStatusMsg.textContent = `Gagal: ${detail}`;
         paymentStatusMsg.className = "text-sm text-red-600 font-medium";
         confirmPaidBtn.disabled = false;
         confirmPaidBtn.textContent = "Submit Payment Proof";
