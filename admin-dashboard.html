@@ -6,6 +6,33 @@
   <title>Panel Admin - PrintingService</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <style>
+    @media print {
+      body > aside,
+      #newOrderBanner,
+      #dashboardView,
+      #bookingsView,
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        display: block !important;
+      }
+      #orderDetailModal {
+        position: static !important;
+        display: block !important;
+        background: transparent !important;
+        padding: 0 !important;
+      }
+      #orderDetailModal > div {
+        max-height: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+      }
+    }
+  </style>
 </head>
 <body class="bg-slate-100 min-h-screen flex flex-col md:flex-row">
 
@@ -27,13 +54,21 @@
     </div>
 
     <nav class="px-3 pb-4 md:pb-0 flex md:flex-col gap-1 overflow-x-auto">
-      <a href="#" class="px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium whitespace-nowrap">
+      <button
+        type="button"
+        id="navDashboard"
+        class="text-left px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium whitespace-nowrap cursor-pointer transition"
+      >
         Dashboard
-      </a>
-      <a href="#ordersSection" class="px-4 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-sm font-medium whitespace-nowrap">
+      </button>
+      <button
+        type="button"
+        id="navBookings"
+        class="text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-sm font-medium whitespace-nowrap cursor-pointer transition"
+      >
         Booking List
-      </a>
-      <button id="logoutBtnDesktop" class="hidden md:block mt-8 w-full text-left px-4 py-2.5 rounded-lg text-red-400 hover:bg-slate-800 text-sm font-medium">
+      </button>
+      <button id="logoutBtnDesktop" class="hidden md:block mt-8 w-full text-left px-4 py-2.5 rounded-lg text-red-400 hover:bg-slate-800 text-sm font-medium cursor-pointer">
         Log Out
       </button>
     </nav>
@@ -44,7 +79,7 @@
     <!-- Top Bar -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
       <div>
-        <h2 class="text-2xl font-bold text-slate-800">Dashboard</h2>
+        <h2 id="pageTitle" class="text-2xl font-bold text-slate-800">Dashboard</h2>
         <p class="text-sm text-slate-500">Welcome, <span id="adminEmail" class="font-medium text-slate-700">Admin</span></p>
       </div>
     </div>
@@ -52,72 +87,124 @@
     <!-- Banner Notifikasi Tempahan Baru -->
     <div id="newOrderBanner" class="hidden mb-5 bg-blue-600 text-white px-4 py-3 rounded-xl shadow-sm flex items-center justify-between gap-4">
       <span id="newOrderBannerText" class="text-sm font-semibold">Ada tempahan baru masuk!</span>
-      <button id="dismissBannerBtn" type="button" class="text-xs bg-white/20 hover:bg-white/30 px-3 py-1 rounded-lg font-medium cursor-pointer">
-        Tutup
-      </button>
-    </div>
-
-    <!-- Kad Statistik -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-      <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200">
-        <p class="text-sm text-slate-500">Total Orders</p>
-        <p id="totalOrders" class="text-3xl font-bold text-slate-800 mt-1">0</p>
-      </div>
-      <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200">
-        <p class="text-sm text-slate-500">Pending Orders</p>
-        <p id="pendingOrders" class="text-3xl font-bold text-amber-500 mt-1">0</p>
-      </div>
-      <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200">
-        <p class="text-sm text-slate-500">Done Orders</p>
-        <p id="doneOrders" class="text-3xl font-bold text-emerald-600 mt-1">0</p>
+      <div class="flex items-center gap-2">
+        <button id="viewNewOrderBtn" type="button" class="text-xs bg-white text-blue-700 hover:bg-blue-50 px-3 py-1 rounded-lg font-semibold cursor-pointer">
+          Lihat
+        </button>
+        <button id="dismissBannerBtn" type="button" class="text-xs bg-white/20 hover:bg-white/30 px-3 py-1 rounded-lg font-medium cursor-pointer">
+          Tutup
+        </button>
       </div>
     </div>
 
-    <!-- Senarai Tempahan -->
-    <section id="ordersSection" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="p-5 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="font-bold text-slate-800">Incoming Orders</h3>
+    <!-- VIEW 1: DASHBOARD -->
+    <div id="dashboardView">
+      <!-- Kad Statistik -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+        <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200">
+          <p class="text-sm text-slate-500">Total Orders</p>
+          <p id="totalOrders" class="text-3xl font-bold text-slate-800 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200">
+          <p class="text-sm text-slate-500">Pending Orders</p>
+          <p id="pendingOrders" class="text-3xl font-bold text-amber-500 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200">
+          <p class="text-sm text-slate-500">Done Orders</p>
+          <p id="doneOrders" class="text-3xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
-              <th class="p-4">Order</th>
-              <th class="p-4">Customer</th>
-              <th class="p-4">Service</th>
-              <th class="p-4">Total &amp; Proof</th>
-              <th class="p-4">Status</th>
-              <th class="p-4">Action</th>
-            </tr>
-          </thead>
-          <tbody id="ordersTableBody" class="divide-y divide-slate-200 text-sm text-slate-700">
-            <tr>
-              <td colspan="6" class="p-6 text-center text-slate-400">There are no orders to display.</td>
-            </tr>
-          </tbody>
-        </table>
+      <!-- Kad Pintasan ke Booking List -->
+      <div class="bg-white rounded-xl shadow-sm p-6 border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h3 class="font-bold text-slate-800">Urus Tempahan Pelanggan</h3>
+          <p class="text-sm text-slate-500 mt-1">Lihat senarai penuh tempahan, semak resit bayaran, buka fail untuk cetak, dan hantar resit rasmi.</p>
+        </div>
+        <button
+          type="button"
+          id="goToBookingsBtn"
+          class="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold whitespace-nowrap cursor-pointer transition"
+        >
+          Open Booking List
+        </button>
       </div>
-    </section>
+    </div>
+
+    <!-- VIEW 2: BOOKING LIST -->
+    <div id="bookingsView" class="hidden">
+      <section id="ordersSection" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-800">Incoming Orders</h3>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <th class="p-4">Order</th>
+                <th class="p-4">Customer</th>
+                <th class="p-4">Service</th>
+                <th class="p-4">Total &amp; Proof</th>
+                <th class="p-4">Status</th>
+                <th class="p-4">Action</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody" class="divide-y divide-slate-200 text-sm text-slate-700">
+              <tr>
+                <td colspan="6" class="p-6 text-center text-slate-400">There are no orders to display.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </main>
 
   <!-- Order Details Modal -->
   <div id="orderDetailModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl p-6 border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl p-6 border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
           <h3 class="text-lg font-bold text-slate-800">Order Details</h3>
           <p id="detailOrderId" class="text-xs font-mono text-slate-500">-</p>
         </div>
-        <button id="closeDetailBtn" type="button" class="text-slate-400 hover:text-slate-600 text-2xl leading-none cursor-pointer">
+        <button id="closeDetailBtn" type="button" class="no-print text-slate-400 hover:text-slate-600 text-2xl leading-none cursor-pointer">
           &times;
         </button>
       </div>
 
       <div id="detailBody" class="space-y-3 text-sm text-slate-700"></div>
 
-      <div class="flex justify-end pt-2">
+      <div class="no-print flex flex-wrap justify-end gap-2 pt-2">
+        <button id="printDetailBtn" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">
+          Print Order Sheet
+        </button>
         <button id="closeDetailFooterBtn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Proof Preview Modal -->
+  <div id="proofModal" class="fixed inset-0 bg-slate-950/75 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl p-5 border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-800">Payment Proof</h3>
+          <p id="proofCaption" class="text-xs text-slate-500">-</p>
+        </div>
+        <button id="closeProofBtn" type="button" class="text-slate-400 hover:text-slate-600 text-2xl leading-none cursor-pointer">
+          &times;
+        </button>
+      </div>
+      <div id="proofViewer" class="flex items-center justify-center bg-slate-50 border border-slate-200 rounded-xl p-3 min-h-[220px]"></div>
+      <div class="flex justify-between items-center pt-1">
+        <a id="proofExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-blue-600 hover:underline">
+          Buka di tab baru
+        </a>
+        <button id="closeProofFooterBtn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold cursor-pointer">
           Close
         </button>
       </div>
@@ -134,6 +221,43 @@
     const EMAILJS_TEMPLATE_ID = "template_7etcxo5";
 
     emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+
+    // Penukaran Tab: Dashboard vs Booking List
+    const navDashboard = document.getElementById("navDashboard");
+    const navBookings = document.getElementById("navBookings");
+    const dashboardView = document.getElementById("dashboardView");
+    const bookingsView = document.getElementById("bookingsView");
+    const pageTitle = document.getElementById("pageTitle");
+
+    function switchTab(tabName) {
+      const isBookings = tabName === "bookings";
+
+      dashboardView.classList.toggle("hidden", isBookings);
+      bookingsView.classList.toggle("hidden", !isBookings);
+      pageTitle.textContent = isBookings ? "Booking List" : "Dashboard";
+
+      if (isBookings) {
+        navBookings.className = "text-left px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium whitespace-nowrap cursor-pointer transition";
+        navDashboard.className = "text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-sm font-medium whitespace-nowrap cursor-pointer transition";
+        window.location.hash = "bookings";
+      } else {
+        navDashboard.className = "text-left px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium whitespace-nowrap cursor-pointer transition";
+        navBookings.className = "text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-sm font-medium whitespace-nowrap cursor-pointer transition";
+        window.location.hash = "dashboard";
+      }
+    }
+
+    navDashboard.addEventListener("click", () => switchTab("dashboard"));
+    navBookings.addEventListener("click", () => switchTab("bookings"));
+    document.getElementById("goToBookingsBtn").addEventListener("click", () => switchTab("bookings"));
+    document.getElementById("viewNewOrderBtn").addEventListener("click", () => {
+      resetAlertUI();
+      switchTab("bookings");
+    });
+
+    if (window.location.hash === "#bookings") {
+      switchTab("bookings");
+    }
 
     // Sekat akses jika belum log masuk
     onAuthStateChanged(auth, (user) => {
@@ -160,6 +284,15 @@
         .replace(/"/g, "&quot;");
     }
 
+    function safeUrl(url = "") {
+      try {
+        const parsed = new URL(String(url));
+        return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.href : "";
+      } catch {
+        return "";
+      }
+    }
+
     function formatTs(ts) {
       if (!ts?.toDate) return "-";
       return ts.toDate().toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short" });
@@ -169,14 +302,71 @@
     const detailOrderId = document.getElementById("detailOrderId");
     const detailBody = document.getElementById("detailBody");
 
+    const proofModal = document.getElementById("proofModal");
+    const proofCaption = document.getElementById("proofCaption");
+    const proofViewer = document.getElementById("proofViewer");
+    const proofExternalLink = document.getElementById("proofExternalLink");
+
+    function openProofModal(order) {
+      const url = safeUrl(order.paymentProofUrl || order.proofUrl || "");
+      const label = order.paymentProofName
+        ? `${order.paymentProofName} (${order.paymentProofSizeKB || 0} KB)`
+        : "Resit bayaran";
+
+      proofCaption.textContent = label;
+
+      if (!url) {
+        proofViewer.innerHTML = `<p class="text-xs text-amber-700 text-center">Tiada URL resit tersimpan dalam Firestore (hanya nama fail direkodkan).</p>`;
+        proofExternalLink.classList.add("hidden");
+        proofExternalLink.removeAttribute("href");
+      } else {
+        const lower = `${order.paymentProofName || ""} ${url}`.toLowerCase();
+        const isPdf = lower.includes(".pdf");
+        proofViewer.innerHTML = isPdf
+          ? `<iframe src="${escapeHtml(url)}" class="w-full h-[380px] rounded-lg border border-slate-200" title="Payment Proof PDF"></iframe>`
+          : `<img src="${escapeHtml(url)}" alt="Payment Proof" class="max-h-[420px] w-auto object-contain rounded-lg">`;
+        proofExternalLink.href = url;
+        proofExternalLink.classList.remove("hidden");
+      }
+
+      proofModal.classList.remove("hidden");
+      proofModal.classList.add("flex");
+    }
+
+    function closeProofModal() {
+      proofModal.classList.add("hidden");
+      proofModal.classList.remove("flex");
+      proofViewer.innerHTML = "";
+    }
+    document.getElementById("closeProofBtn").addEventListener("click", closeProofModal);
+    document.getElementById("closeProofFooterBtn").addEventListener("click", closeProofModal);
+    proofModal.addEventListener("click", (e) => {
+      if (e.target === proofModal) closeProofModal();
+    });
+
     function openOrderDetails(order) {
       detailOrderId.textContent = `ID: ${order.id.slice(0, 8).toUpperCase()} (${order.id})`;
 
       const filesHtml = Array.isArray(order.files) && order.files.length
-        ? `<ul class="list-disc pl-5 space-y-1 text-xs">${order.files.map((f) =>
-            `<li><span class="font-medium">${escapeHtml(f.name)}</span> — ${escapeHtml(f.pages || 1)}p (${escapeHtml(f.sizeKB || 0)} KB)</li>`
-          ).join("")}</ul>`
+        ? `<ul class="space-y-2 text-xs">${order.files.map((f) => {
+            const fUrl = safeUrl(f.url || f.downloadUrl || "");
+            const linkHtml = fUrl
+              ? `<a href="${escapeHtml(fUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold">Open / Print</a>`
+              : `<span class="text-amber-700 font-medium">No file URL</span>`;
+            return `<li class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
+              <div><span class="font-medium">${escapeHtml(f.name || "File")}</span> — ${escapeHtml(f.pages || 1)}p (${escapeHtml(f.sizeKB || 0)} KB)</div>
+              ${linkHtml}
+            </li>`;
+          }).join("")}</ul>`
         : `<p class="text-xs text-slate-400">No files listed.</p>`;
+
+      const proofUrl = safeUrl(order.paymentProofUrl || order.proofUrl || "");
+      const proofBlockHtml = proofUrl
+        ? `<div class="flex items-center justify-between gap-2">
+             <span>${escapeHtml(order.paymentProofName || "Payment Proof")} (${escapeHtml(order.paymentProofSizeKB || 0)} KB)</span>
+             <a href="${escapeHtml(proofUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">View Proof</a>
+           </div>`
+        : `<span>${escapeHtml(order.paymentProofName ? `${order.paymentProofName} (${order.paymentProofSizeKB || 0} KB) — tiada URL tersimpan` : "Not uploaded")}</span>`;
 
       const deliveryText = order.delivery === "COD"
         ? `COD — ${order.houseNumber || "No address"}`
@@ -199,15 +389,15 @@
           <div><span class="text-slate-500 block">Estimated Total</span><strong class="text-emerald-700">RM${Number(order.estimatedTotal || 0).toFixed(2)}</strong></div>
         </div>
 
-        <div class="border border-slate-200 rounded-xl p-4 space-y-1.5">
+        <div class="border border-slate-200 rounded-xl p-4 space-y-2">
           <p class="text-xs font-semibold text-slate-800">Uploaded Files</p>
           ${filesHtml}
         </div>
 
-        <div class="border border-slate-200 rounded-xl p-4 space-y-1 text-xs">
+        <div class="border border-slate-200 rounded-xl p-4 space-y-1.5 text-xs">
           <p class="font-semibold text-slate-800">Payment &amp; Notes</p>
           <p><span class="text-slate-500">Status:</span> ${escapeHtml(order.status || "Pending")} · ${escapeHtml(order.paymentStatus || "Pending")}</p>
-          <p><span class="text-slate-500">Proof:</span> ${escapeHtml(order.paymentProofName ? `${order.paymentProofName} (${order.paymentProofSizeKB || 0} KB)` : "Not uploaded")}</p>
+          <div class="text-slate-700"><span class="text-slate-500 block mb-1">Proof:</span>${proofBlockHtml}</div>
           <p><span class="text-slate-500">Notes:</span> ${escapeHtml(order.notes || "-")}</p>
           <p class="pt-1 text-slate-500">Created: ${formatTs(order.createdAt)} · Proof: ${formatTs(order.proofUploadedAt)} · Verified: ${formatTs(order.verifiedAt)}</p>
         </div>
@@ -223,6 +413,7 @@
     }
     document.getElementById("closeDetailBtn").addEventListener("click", closeOrderDetails);
     document.getElementById("closeDetailFooterBtn").addEventListener("click", closeOrderDetails);
+    document.getElementById("printDetailBtn").addEventListener("click", () => window.print());
     detailModal.addEventListener("click", (e) => {
       if (e.target === detailModal) closeOrderDetails();
     });
@@ -395,6 +586,10 @@
           const proofText = order.paymentProofName
             ? `${order.paymentProofName} (${order.paymentProofSizeKB || 0} KB)`
             : "No proof record";
+          const hasProofUrl = Boolean(safeUrl(order.paymentProofUrl || order.proofUrl || ""));
+          const fileCount = Array.isArray(order.files) ? order.files.length : 0;
+          const hasFileUrl = Array.isArray(order.files) && order.files.some((f) => Boolean(safeUrl(f.url || f.downloadUrl || "")));
+
           const isVerified = order.paymentStatus === "Verified / Paid";
           const isDone = order.status === "Done";
           const proofUpdated = Boolean(order.proofUploadedAt) && !isVerified;
@@ -415,10 +610,20 @@
             <td class="p-4">
               <div>${escapeHtml(order.service || "-")}</div>
               <div class="text-xs text-slate-500">Qty: ${escapeHtml(order.quantity || 1)} · ${escapeHtml(order.totalPages || 0)}p · ${escapeHtml(order.delivery || "Pickup")}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">
+                Files: ${fileCount} ${hasFileUrl ? '<span class="text-blue-600 font-medium">(Ready)</span>' : '<span class="text-amber-700">(No link)</span>'}
+              </div>
             </td>
-            <td class="p-4">
+            <td class="p-4 space-y-1">
               <div class="font-semibold text-emerald-700">${escapeHtml(amountText)}</div>
               <div class="text-xs text-slate-500 max-w-[200px] truncate" title="${escapeHtml(proofText)}">${escapeHtml(proofText)}</div>
+              <button
+                type="button"
+                data-proof-id="${escapeHtml(order.id)}"
+                class="text-[11px] font-semibold ${hasProofUrl ? "text-blue-600 hover:underline" : "text-slate-500 hover:underline"} cursor-pointer"
+              >
+                ${hasProofUrl ? "View Proof" : "Check Proof"}
+              </button>
             </td>
             <td class="p-4 space-y-1">
               <span class="inline-block px-2.5 py-1 rounded-full text-xs font-medium ${isDone ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}">
@@ -436,7 +641,14 @@
                 data-detail-id="${escapeHtml(order.id)}"
                 class="block w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition cursor-pointer"
               >
-                Details
+                Details &amp; Files
+              </button>
+              <button
+                type="button"
+                data-print-id="${escapeHtml(order.id)}"
+                class="block w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer"
+              >
+                Print
               </button>
               <button
                 type="button"
@@ -467,11 +679,30 @@
           tbody.appendChild(tr);
         });
 
+        tbody.querySelectorAll("[data-proof-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-proof-id");
+            const order = ordersMap.get(id);
+            if (order) openProofModal(order);
+          });
+        });
+
         tbody.querySelectorAll("[data-detail-id]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const id = btn.getAttribute("data-detail-id");
             const order = ordersMap.get(id);
             if (order) openOrderDetails(order);
+          });
+        });
+
+        tbody.querySelectorAll("[data-print-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-print-id");
+            const order = ordersMap.get(id);
+            if (order) {
+              openOrderDetails(order);
+              setTimeout(() => window.print(), 150);
+            }
           });
         });
 
